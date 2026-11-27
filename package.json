@@ -1,0 +1,13 @@
+{
+  "name": "ticketing-capstone",
+  "version": "0.1.0",
+  "description": "Event ticketing capstone",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "demo": "node scripts/demo.js",
+    "benchmark": "node scripts/benchmark-lookup.js"
+  }
+}
