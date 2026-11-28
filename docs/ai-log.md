@@ -19,4 +19,18 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 
 ## Build 2
 
+### Prompt 1: Build 2 prompt (docs/build-2.md)
+- **What I asked:** Add a merge sort I write myself, publish and unpublish for events, search, filter and sort on event summaries, and tests for S02 to S06, working one file at a time and running a check after each.
+- **What came back:** `src/domain/sorting.js`, `publishEvent`, `unpublishEvent` and `listEventSummaries` added to `inventory.js`, `src/domain/eventSearch.js`, and three test files (sorting, inventory, event search). The `test` script was added to package.json.
+- **What was wrong (or "nothing"):**
+  - The S04 criteria are meant to be written by me. The AI drafted them and put them into docs/build-2.md at my request. I read them and they match what the code does.
+  - `unpublishEvent` does not check whether the event has bookings. Unpublishing an event with paid tickets is allowed for now.
+  - `filterEvents` assumes every summary has a `venue` string. It works with our own summaries but would crash on one with no venue.
+  - A date-only `to` is stretched to the end of the day in UTC, so an event near midnight in Lagos time could land on the wrong side. Dates are not timezone aware yet.
+  - The inventory tests only cover the rules, not the HTTP side. That comes in Build 4.
+- **Rules I was unsure about:** whether a free event (no price) should pass a max price filter (the AI left it out, as the prompt says), and whether an unpublished event with bookings should still be bookable.
+- **My own review:** (add what you notice when you read the code)
+
+## Build 3
+
 (not started)

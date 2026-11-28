@@ -113,3 +113,40 @@ export function nextOnWaitlist(store, tierId) {
   const queue = store.waitlists.get(tierId);
   return queue ? queue.peek() : undefined;
 }
+
+export function publishEvent(store, eventId) {
+  const event = store.events.get(eventId);
+  if (!event) throw new DomainError('NOT_FOUND', 'Event not found');
+  if (event.tierIds.length === 0) {
+    throw new DomainError('INVALID_STATE', 'Add at least one ticket tier before publishing');
+  }
+  event.status = 'published';
+  return event;
+}
+
+export function unpublishEvent(store, eventId) {
+  const event = store.events.get(eventId);
+  if (!event) throw new DomainError('NOT_FOUND', 'Event not found');
+  event.status = 'draft';
+  return event;
+}
+
+export function listEventSummaries(store, { publishedOnly = true } = {}) {
+  const summaries = [];
+  for (const event of store.events.values()) {
+    if (publishedOnly && event.status !== 'published') continue;
+
+    const tiers = event.tierIds.map((id) => store.tiers.get(id));
+    summaries.push({
+      id: event.id,
+      title: event.title,
+      city: event.city,
+      venue: event.venue,
+      startsAt: event.startsAt,
+      status: event.status,
+      cheapestPriceCents: tiers.length ? Math.min(...tiers.map((t) => t.priceCents)) : null,
+      seatsLeft: tiers.reduce((sum, t) => sum + seatsLeft(t), 0),
+    });
+  }
+  return summaries;
+}
