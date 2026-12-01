@@ -46,4 +46,19 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 
 ## Build 4
 
+### Prompt 1: Build 4 prompt (docs/build-4.md)
+- **What I asked:** Build a REST API that keeps data in memory: a repository, event and booking services, a mock payment gateway, routes, docs/api-examples.md and API tests that start the real server. Built one layer at a time with a check after each.
+- **What came back:** `src/repositories/memory.js`, `src/lib/mockPaymentGateway.js`, `src/services/eventService.js`, `src/services/bookingService.js`, `src/http/routes.js`, changes to `src/http/app.js` and `src/server.js`, `test/api.test.js`, and an edited `docs/api-examples.md`.
+- **What was wrong (or "nothing"):**
+  - Every error code except a few came back as 400 in Build 3. I added `UNAUTHENTICATED` 401, `PAYMENT_DECLINED` 402 and `FORBIDDEN` 403 to the status map in app.js.
+  - The AI's command to write docs/api-examples.md did not run, because the long paste broke in the terminal. The file was still the instructor's copy, which mentioned SQLite and a seed script that do not exist in my project. I removed those parts with a small script.
+  - During the curl walkthrough the AI gave me a placeholder (`TIER_ID=paste-the-tier-id-here`) and the booking failed with NOT_FOUND. The server was right and the instruction was careless.
+  - Paying twice at the same moment is only protected by an in-memory set (`payingNow`), which works for one server process only. Build 5 needs stronger protection.
+  - Two bookings at the same moment can still take the last seat in some cases. That is the overselling problem for Build 5.
+  - `reserveSeats` in the memory repository is fine in one process, but it is not a database-level guarantee.
+- **Rules I was unsure about:** whether a stranger viewing someone else's booking gets 403 or 404 (I chose 403 FORBIDDEN), and whether unpublishing should be blocked when there are bookings (it is not).
+- **My own review:** (add what you notice when you read the code)
+
+## Build 5
+
 (not started)

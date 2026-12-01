@@ -6,6 +6,9 @@ import { DomainError } from '../domain/errors.js';
 const STATUS_BY_CODE = {
   VALIDATION: 400,
   INVALID_JSON: 400,
+  UNAUTHENTICATED: 401,
+  PAYMENT_DECLINED: 402,
+  FORBIDDEN: 403,
   NOT_FOUND: 404,
   SOLD_OUT: 409,
   INVALID_STATE: 409,
@@ -85,6 +88,7 @@ export function createApp({ router, publicDir }) {
       if (match) {
         const result = await match.handler({
           params: match.params,
+          headers: req.headers,
           query: Object.fromEntries(url.searchParams),
           readJson: () => readJson(req),
         });
