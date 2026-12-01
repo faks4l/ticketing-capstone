@@ -11,7 +11,7 @@ let server;
 let base;
 
 before(async () => {
-  server = createApp({ router: buildRouter(), publicDir });
+  server = createApp({ router: buildRouter({ events: {}, bookings: {} }), publicDir });
   await new Promise((resolve) => server.listen(0, resolve));
   base = `http://localhost:${server.address().port}`;
 });

@@ -1,0 +1,70 @@
+export class MemoryRepository {
+  #events = new Map();
+  #tiers = new Map();
+  #bookings = new Map();
+  #byReference = new Map();
+
+  async saveEvent(event) {
+    this.#events.set(event.id, { ...event });
+    return { ...event };
+  }
+
+  async getEvent(id) {
+    const event = this.#events.get(id);
+    return event ? { ...event } : null;
+  }
+
+  async listEvents() {
+    return [...this.#events.values()].map((e) => ({ ...e }));
+  }
+
+  async saveTier(tier) {
+    this.#tiers.set(tier.id, { ...tier });
+    return { ...tier };
+  }
+
+  async getTier(id) {
+    const tier = this.#tiers.get(id);
+    return tier ? { ...tier } : null;
+  }
+
+  async listTiersForEvent(eventId) {
+    return [...this.#tiers.values()]
+      .filter((t) => t.eventId === eventId)
+      .map((t) => ({ ...t }));
+  }
+
+  // Takes the seats only if enough are left. Returns true if we got them.
+  async reserveSeats(tierId, quantity) {
+    const tier = this.#tiers.get(tierId);
+    if (!tier || tier.sold + quantity > tier.capacity) return false;
+    tier.sold += quantity;
+    return true;
+  }
+
+  async releaseSeats(tierId, quantity) {
+    const tier = this.#tiers.get(tierId);
+    if (tier) tier.sold = Math.max(0, tier.sold - quantity);
+  }
+
+  async saveBooking(booking) {
+    this.#bookings.set(booking.id, { ...booking });
+    this.#byReference.set(booking.reference, booking.id);
+    return { ...booking };
+  }
+
+  async getBookingByReference(reference) {
+    const id = this.#byReference.get(reference);
+    const booking = id ? this.#bookings.get(id) : null;
+    return booking ? { ...booking } : null;
+  }
+
+  // Changes the status only if it is still `from`. Returns true if it worked.
+  async updateBookingStatus(reference, from, to) {
+    const id = this.#byReference.get(reference);
+    const booking = id ? this.#bookings.get(id) : null;
+    if (!booking || booking.status !== from) return false;
+    booking.status = to;
+    return true;
+  }
+}
