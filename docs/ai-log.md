@@ -61,4 +61,28 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 
 ## Build 5
 
+### Prompt 1: move to SQLite and reproduce the problem (docs/build-5.md)
+- **What I asked:** Create the schema and connection with node:sqlite, a SQLite repository with the same methods as the memory one, a seed script, and a demo that fires 50 bookings at the last seat. Do not fix overselling yet.
+- **What came back:** `src/db/schema.sql`, `src/db/connection.js`, `src/repositories/sqlite.js`, `scripts/seed.js`, `scripts/oversell-demo.js`, and `seed` and `oversell` scripts in package.json.
+- **What was wrong (or "nothing"):**
+  - The naive `reserveSeats` needed an `await Promise.resolve()` added on purpose to make the race visible, because node:sqlite is synchronous and would hide it. The demo result (50 succeeded, 51 bookings holding 59 seats for 10) came from that artificial gap.
+  - The CHECK on `sold` did not catch the bug. Every request read sold = 9 and wrote 10, so the column looked right while the table held far too many bookings. The demo has to count rows in `bookings`.
+  - SQLite ignores FOREIGN KEY unless `PRAGMA foreign_keys = ON` is set on every connection. It is set in connection.js.
+  - There is no signup yet, so the repository inserts a bare user row the first time an id is seen (`INSERT OR IGNORE`).
+- **Rules I was unsure about:** whether users should exist before Build 7 (kept the table, with name, email and role left empty for now).
+
+### Prompt 2: fix it
+- **What I asked:** Reserve seats with one atomic UPDATE and use the changed row count, add test/oversell.test.js, and show the demo before and after.
+- **What came back:** `reserveSeats` rewritten as `UPDATE ticket_tiers SET sold = sold + ? WHERE id = ? AND sold + ? <= capacity`, and `test/oversell.test.js` with 4 tests.
+- **Why a lock variable or a second check does not work:** A second check reads the same stale number, because every request can read before any of them writes, so checking twice only makes the gap smaller. A lock variable lives in one Node process, so a second server process never sees it, and a crash before unlocking blocks every later booking.
+- **Result:** before the fix, 50 succeeded and the table held 59 seats for 10. After: 1 succeeded, 49 SOLD_OUT, 10 seats for 10.
+- **What was wrong (or "nothing"):**
+  - I proved the test catches the bug by putting the naive code back: 3 SQLite tests failed. With the fix restored, 63 tests pass.
+  - The AI's command to check the restore filtered for the wrong output format and printed nothing, so I had to check again with a different command.
+  - The bookingService still reads the tier, then reserves seats. The reserve itself is atomic now, but the SOLD_OUT message can show a slightly stale seat count.
+  - Known gap for Build 8: two cancel requests at the same moment could both pass the status check, so refunds must release seats exactly once.
+- **My own review:** (add what you notice when you read the code)
+
+## Build 6
+
 (not started)
