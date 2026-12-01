@@ -1,0 +1,118 @@
+function toEvent(row) {
+  return row && {
+    id: row.id,
+    organizerId: row.organizer_id,
+    title: row.title,
+    city: row.city,
+    venue: row.venue,
+    startsAt: row.starts_at,
+    status: row.status,
+  };
+}
+
+function toTier(row) {
+  return row && {
+    id: row.id,
+    eventId: row.event_id,
+    name: row.name,
+    priceCents: row.price_cents,
+    capacity: row.capacity,
+    sold: row.sold,
+  };
+}
+
+function toBooking(row) {
+  return row && {
+    id: row.id,
+    reference: row.reference,
+    userId: row.user_id,
+    tierId: row.tier_id,
+    quantity: row.quantity,
+    amountCents: row.amount_cents,
+    status: row.status,
+    createdAt: row.created_at,
+  };
+}
+
+export class SqliteRepository {
+  #db;
+
+  constructor(db) {
+    this.#db = db;
+  }
+
+  #ensureUser(id) {
+    this.#db.prepare('INSERT OR IGNORE INTO users (id) VALUES (?)').run(id);
+  }
+
+  async saveEvent(event) {
+    this.#ensureUser(event.organizerId);
+    this.#db.prepare(
+      `INSERT INTO events (id, organizer_id, title, city, venue, starts_at, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         title = excluded.title, city = excluded.city, venue = excluded.venue,
+         starts_at = excluded.starts_at, status = excluded.status`,
+    ).run(event.id, event.organizerId, event.title, event.city, event.venue, event.startsAt, event.status);
+    return this.getEvent(event.id);
+  }
+
+  async getEvent(id) {
+    return toEvent(this.#db.prepare('SELECT * FROM events WHERE id = ?').get(id)) ?? null;
+  }
+
+  async listEvents() {
+    return this.#db.prepare('SELECT * FROM events').all().map(toEvent);
+  }
+
+  async saveTier(tier) {
+    this.#db.prepare(
+      `INSERT INTO ticket_tiers (id, event_id, name, price_cents, capacity, sold)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         name = excluded.name, price_cents = excluded.price_cents, capacity = excluded.capacity`,
+    ).run(tier.id, tier.eventId, tier.name, tier.priceCents, tier.capacity, tier.sold);
+    return this.getTier(tier.id);
+  }
+
+  async getTier(id) {
+    return toTier(this.#db.prepare('SELECT * FROM ticket_tiers WHERE id = ?').get(id)) ?? null;
+  }
+
+  async listTiersForEvent(eventId) {
+    return this.#db.prepare('SELECT * FROM ticket_tiers WHERE event_id = ?').all(eventId).map(toTier);
+  }
+
+  // One atomic statement: check and take the seats together.
+  async reserveSeats(tierId, quantity) {
+    const result = this.#db
+      .prepare('UPDATE ticket_tiers SET sold = sold + ? WHERE id = ? AND sold + ? <= capacity')
+      .run(quantity, tierId, quantity);
+    return result.changes === 1;
+  }
+
+  async releaseSeats(tierId, quantity) {
+    this.#db.prepare('UPDATE ticket_tiers SET sold = MAX(0, sold - ?) WHERE id = ?').run(quantity, tierId);
+  }
+
+  async saveBooking(booking) {
+    this.#ensureUser(booking.userId);
+    this.#db.prepare(
+      `INSERT INTO bookings (id, reference, user_id, tier_id, quantity, amount_cents, status, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(booking.id, booking.reference, booking.userId, booking.tierId, booking.quantity,
+      booking.amountCents, booking.status, booking.createdAt);
+    return this.getBookingByReference(booking.reference);
+  }
+
+  async getBookingByReference(reference) {
+    return toBooking(this.#db.prepare('SELECT * FROM bookings WHERE reference = ?').get(reference)) ?? null;
+  }
+
+  async updateBookingStatus(reference, from, to) {
+    const result = this.#db
+      .prepare('UPDATE bookings SET status = ? WHERE reference = ? AND status = ?')
+      .run(to, reference, from);
+    return result.changes === 1;
+  }
+}
