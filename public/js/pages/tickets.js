@@ -1,4 +1,4 @@
-import { listMyBookings, pay, cancelBooking } from '../api.js';
+import { listMyBookings, pay, cancelBooking, refundPreview, listMyWaitlist, acceptOffer } from '../api.js';
 import { getUser } from '../session.js';
 import { renderNav } from '../nav.js';
 import { el, formatPrice, formatDate, clear } from '../ui.js';
@@ -7,6 +7,7 @@ renderNav();
 const box = document.getElementById('bookings');
 const status = document.getElementById('status');
 const message = document.getElementById('message');
+let timers = [];
 
 async function act(fn) {
   message.textContent = '';
@@ -18,14 +19,30 @@ async function act(fn) {
   await load();
 }
 
+async function confirmCancel(b) {
+  message.textContent = '';
+  try {
+    const preview = await refundPreview(b.reference);
+    const text = preview.needsRefund
+      ? `Cancel this booking? You will be refunded ${formatPrice(preview.refundCents)} (${preview.percent}%).`
+      : 'Cancel this booking?';
+    if (!window.confirm(text)) return;
+    await act(() => cancelBooking(b.reference));
+  } catch (err) {
+    message.textContent = err.message;
+  }
+}
+
 function bookingView(b) {
   const actions = [];
   if (b.status === 'pending') {
     actions.push(
       el('button', { type: 'button', text: 'Pay now', onClick: () => act(() => pay(b.reference, { paymentToken: 'tok_success' })) }),
       ' ',
-      el('button', { type: 'button', text: 'Cancel', onClick: () => act(() => cancelBooking(b.reference)) }),
     );
+  }
+  if (b.status === 'pending' || b.status === 'paid') {
+    actions.push(el('button', { type: 'button', text: 'Cancel', onClick: () => confirmCancel(b) }));
   }
   return el('article', { class: 'card' }, [
     el('h3', { text: `${b.eventTitle ?? 'Event'} · ${b.tierName ?? ''}` }),
@@ -37,7 +54,31 @@ function bookingView(b) {
   ]);
 }
 
+function entryView(e) {
+  const nodes = [
+    el('h3', { text: `${e.eventTitle ?? 'Event'} · ${e.tierName ?? ''}` }),
+    el('p', { text: `${e.quantity} seat(s)` }),
+  ];
+  if (e.status === 'waiting') {
+    nodes.push(el('p', { text: 'Waiting in line' }));
+  } else {
+    const countdown = el('p', { class: 'countdown', role: 'timer' });
+    const accept = el('button', { type: 'button', text: 'Accept offer', onClick: () => act(() => acceptOffer(e.id)) });
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((Date.parse(e.offerExpiresAt) - Date.now()) / 1000));
+      countdown.textContent = `Offer ends in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+      if (left === 0) accept.disabled = true;
+    };
+    tick();
+    timers.push(setInterval(tick, 1000));
+    nodes.push(el('p', { class: 'success', text: 'A seat is held for you!' }), countdown, accept);
+  }
+  return el('article', { class: 'card' }, nodes);
+}
+
 async function load() {
+  timers.forEach(clearInterval);
+  timers = [];
   const user = getUser();
   if (!user || user.role !== 'attendee') {
     status.textContent = 'Log in as an attendee to see your tickets.';
@@ -45,12 +86,13 @@ async function load() {
   }
   status.textContent = 'Loading...';
   try {
-    const { bookings } = await listMyBookings();
+    const [{ bookings }, { entries }] = await Promise.all([listMyBookings(), listMyWaitlist()]);
     clear(box);
-    status.textContent = bookings.length === 0 ? 'You have no bookings yet.' : '';
-    for (const b of bookings) box.append(bookingView(b));
+    status.textContent = bookings.length === 0 && entries.length === 0 ? 'You have no bookings yet.' : '';
+    if (entries.length) box.append(el('h2', { text: 'Waitlist' }), ...entries.map(entryView));
+    if (bookings.length) box.append(el('h2', { text: 'Bookings' }), ...bookings.map(bookingView));
   } catch (err) {
-    status.textContent = `Could not load bookings: ${err.message}`;
+    status.textContent = `Could not load: ${err.message}`;
   }
 }
 

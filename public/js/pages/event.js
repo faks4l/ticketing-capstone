@@ -1,4 +1,4 @@
-import { getEvent, createBooking, pay } from '../api.js';
+import { getEvent, createBooking, pay, joinWaitlist } from '../api.js';
 import { el, formatPrice, formatDate, clear } from '../ui.js';
 import { getUser } from '../session.js';
 import { renderNav } from '../nav.js';
@@ -45,7 +45,24 @@ function tierView(tier) {
   return el('div', { class: 'tier' }, [
     el('h3', { text: `${tier.name} · ${formatPrice(tier.priceCents)}` }),
     soldOut
-      ? el('p', { class: 'sold-out', text: 'Sold out' })
+      ? el('div', {}, [
+          el('p', { class: 'sold-out', text: 'Sold out' }),
+          canBook ? el('button', {
+            type: 'button',
+            text: 'Join waitlist',
+            onClick: async () => {
+              msg.className = 'error';
+              msg.textContent = '';
+              try {
+                await joinWaitlist({ tierId: tier.id, quantity: 1 });
+                msg.className = 'success';
+                msg.textContent = 'You are on the waitlist. Check My tickets for offers.';
+              } catch (err) {
+                msg.textContent = err.message;
+              }
+            },
+          }) : '',
+        ])
       : el('p', { text: `${tier.seatsLeft} seats left` }),
     el('label', { for: qtyId, text: 'Quantity ' }),
     qty,

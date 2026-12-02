@@ -44,6 +44,18 @@ function toUser(row) {
   };
 }
 
+function toEntry(row) {
+  return row && {
+    id: row.id,
+    tierId: row.tier_id,
+    userId: row.user_id,
+    quantity: row.quantity,
+    status: row.status,
+    offerExpiresAt: row.offer_expires_at,
+    createdAt: row.created_at,
+  };
+}
+
 export class SqliteRepository {
   #db;
 
@@ -141,6 +153,54 @@ export class SqliteRepository {
       .prepare('SELECT * FROM bookings WHERE user_id = ? ORDER BY created_at DESC')
       .all(userId)
       .map(toBooking);
+  }
+
+  async listPendingBookingsCreatedBefore(iso) {
+    return this.#db
+      .prepare("SELECT * FROM bookings WHERE status = 'pending' AND created_at < ?")
+      .all(iso)
+      .map(toBooking);
+  }
+
+  async addWaitlistEntry(entry) {
+    this.#ensureUser(entry.userId);
+    this.#db.prepare(
+      `INSERT INTO waitlist_entries (id, tier_id, user_id, quantity, status, offer_expires_at, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    ).run(entry.id, entry.tierId, entry.userId, entry.quantity, entry.status, entry.offerExpiresAt, entry.createdAt);
+    return this.getWaitlistEntry(entry.id);
+  }
+
+  async getWaitlistEntry(id) {
+    return toEntry(this.#db.prepare('SELECT * FROM waitlist_entries WHERE id = ?').get(id)) ?? null;
+  }
+
+  async listWaitlist(tierId) {
+    return this.#db
+      .prepare("SELECT * FROM waitlist_entries WHERE tier_id = ? AND status IN ('waiting', 'offered') ORDER BY seq")
+      .all(tierId)
+      .map(toEntry);
+  }
+
+  async listWaitlistForUser(userId) {
+    return this.#db
+      .prepare("SELECT * FROM waitlist_entries WHERE user_id = ? AND status IN ('waiting', 'offered') ORDER BY seq")
+      .all(userId)
+      .map(toEntry);
+  }
+
+  async listExpiredOffers(iso) {
+    return this.#db
+      .prepare("SELECT * FROM waitlist_entries WHERE status = 'offered' AND offer_expires_at <= ? ORDER BY seq")
+      .all(iso)
+      .map(toEntry);
+  }
+
+  async updateWaitlistEntry(id, from, to, offerExpiresAt = null) {
+    const result = this.#db
+      .prepare('UPDATE waitlist_entries SET status = ?, offer_expires_at = COALESCE(?, offer_expires_at) WHERE id = ? AND status = ?')
+      .run(to, offerExpiresAt, id, from);
+    return result.changes === 1;
   }
 
   async updateBookingStatus(reference, from, to) {

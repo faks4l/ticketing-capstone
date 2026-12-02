@@ -41,3 +41,16 @@ CREATE TABLE IF NOT EXISTS bookings (
   FOREIGN KEY (user_id) REFERENCES users (id),
   FOREIGN KEY (tier_id) REFERENCES ticket_tiers (id)
 );
+
+CREATE TABLE IF NOT EXISTS waitlist_entries (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT,
+  id TEXT NOT NULL UNIQUE,
+  tier_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  quantity INTEGER NOT NULL CHECK (quantity >= 1 AND quantity <= 10),
+  status TEXT NOT NULL CHECK (status IN ('waiting', 'offered', 'accepted', 'expired')),
+  offer_expires_at TEXT,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (tier_id) REFERENCES ticket_tiers (id),
+  FOREIGN KEY (user_id) REFERENCES users (id)
+);

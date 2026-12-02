@@ -4,6 +4,7 @@ export class MemoryRepository {
   #bookings = new Map();
   #byReference = new Map();
   #users = new Map();
+  #waitlist = [];
 
   async saveEvent(event) {
     this.#events.set(event.id, { ...event });
@@ -86,5 +87,48 @@ export class MemoryRepository {
 
   async listBookingsForUser(userId) {
     return [...this.#bookings.values()].filter((b) => b.userId === userId).map((b) => ({ ...b }));
+  }
+
+  async listPendingBookingsCreatedBefore(iso) {
+    return [...this.#bookings.values()]
+      .filter((b) => b.status === 'pending' && b.createdAt < iso)
+      .map((b) => ({ ...b }));
+  }
+
+  async addWaitlistEntry(entry) {
+    this.#waitlist.push({ ...entry });
+    return { ...entry };
+  }
+
+  async getWaitlistEntry(id) {
+    const e = this.#waitlist.find((x) => x.id === id);
+    return e ? { ...e } : null;
+  }
+
+  async listWaitlist(tierId) {
+    return this.#waitlist
+      .filter((e) => e.tierId === tierId && (e.status === 'waiting' || e.status === 'offered'))
+      .map((e) => ({ ...e }));
+  }
+
+  async listExpiredOffers(iso) {
+    return this.#waitlist
+      .filter((e) => e.status === 'offered' && e.offerExpiresAt <= iso)
+      .map((e) => ({ ...e }));
+  }
+
+  // Changes the status only if it is still `from`. Returns true if it worked.
+  async updateWaitlistEntry(id, from, to, offerExpiresAt = null) {
+    const e = this.#waitlist.find((x) => x.id === id);
+    if (!e || e.status !== from) return false;
+    e.status = to;
+    if (offerExpiresAt) e.offerExpiresAt = offerExpiresAt;
+    return true;
+  }
+
+  async listWaitlistForUser(userId) {
+    return this.#waitlist
+      .filter((e) => e.userId === userId && (e.status === 'waiting' || e.status === 'offered'))
+      .map((e) => ({ ...e }));
   }
 }

@@ -2,13 +2,15 @@ import { DomainError } from '../domain/errors.js';
 import { newId, newReference } from '../domain/ids.js';
 import { requireString, requireInteger } from '../domain/validation.js';
 import { assertTransition } from '../domain/bookingStateMachine.js';
+import { calculateRefund } from '../domain/refundPolicy.js';
+import { systemClock } from '../lib/clock.js';
 
 function requireUser(userId) {
   if (!userId) throw new DomainError('UNAUTHENTICATED', 'Please say who you are');
   return userId;
 }
 
-export function createBookingService(repo, gateway) {
+export function createBookingService(repo, gateway, { clock = systemClock, holdMs = 5 * 60 * 1000, onSeatsFreed = async () => {} } = {}) {
   const payingNow = new Set();
 
   async function ownBooking(userId, reference) {
@@ -49,7 +51,7 @@ export function createBookingService(repo, gateway) {
           quantity,
           amountCents: tier.priceCents * quantity,
           status: 'pending',
-          createdAt: new Date().toISOString(),
+          createdAt: new Date(clock.now()).toISOString(),
         });
       } catch (err) {
         await repo.releaseSeats(tierId, quantity);
@@ -76,6 +78,9 @@ export function createBookingService(repo, gateway) {
       const token = requireString(input.paymentToken, 'paymentToken');
       const booking = await ownBooking(userId, reference);
       assertTransition(booking.status, 'paid');
+      if (Date.parse(booking.createdAt) + holdMs <= clock.now()) {
+        throw new DomainError('BOOKING_EXPIRED', 'The hold on this booking has expired');
+      }
 
       if (payingNow.has(reference)) {
         throw new DomainError('INVALID_STATE', 'A payment for this booking is already in progress');
@@ -94,16 +99,42 @@ export function createBookingService(repo, gateway) {
       }
     },
 
+    // What a cancel would refund right now, so the screen can show it first.
+    async refundPreview(userId, reference) {
+      const booking = await ownBooking(userId, reference);
+      if (booking.status === 'pending') return { percent: 0, refundCents: 0, needsRefund: false };
+      assertTransition(booking.status, 'cancelled');
+      const tier = await repo.getTier(booking.tierId);
+      const event = await repo.getEvent(tier.eventId);
+      const refund = calculateRefund({
+        amountCents: booking.amountCents, startsAt: event.startsAt, now: clock.now(),
+      });
+      return { ...refund, needsRefund: true };
+    },
+
     async cancel(userId, reference) {
       const booking = await ownBooking(userId, reference);
-      if (booking.status === 'paid') {
-        throw new DomainError('INVALID_STATE', 'Paid bookings need a refund, which arrives in Build 8');
-      }
       assertTransition(booking.status, 'cancelled');
-      const changed = await repo.updateBookingStatus(reference, 'pending', 'cancelled');
-      if (!changed) throw new DomainError('INVALID_STATE', 'The booking changed while cancelling');
+
+      let refund = { percent: 0, refundCents: 0 };
+      if (booking.status === 'paid') {
+        const tier = await repo.getTier(booking.tierId);
+        const event = await repo.getEvent(tier.eventId);
+        refund = calculateRefund({
+          amountCents: booking.amountCents, startsAt: event.startsAt, now: clock.now(),
+        });
+      }
+
+      // Compare-and-set: only one of two simultaneous cancels gets true.
+      const changed = await repo.updateBookingStatus(reference, booking.status, 'cancelled');
+      if (!changed) throw new DomainError('INVALID_STATE', 'The booking was already changed');
+
       await repo.releaseSeats(booking.tierId, booking.quantity);
-      return repo.getBookingByReference(reference);
+      await onSeatsFreed(booking.tierId);
+      if (booking.status === 'paid' && refund.refundCents > 0) {
+        await gateway.refund({ amountCents: refund.refundCents, reference });
+      }
+      return { ...(await repo.getBookingByReference(reference)), refund };
     },
   };
 }
