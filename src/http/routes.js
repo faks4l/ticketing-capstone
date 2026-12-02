@@ -1,6 +1,6 @@
 import { Router } from './router.js';
 
-export function buildRouter({ events, bookings, auth, guards }) {
+export function buildRouter({ events, bookings, auth, guards, waitlist }) {
   const router = new Router();
   const { requireUser, requireRole } = guards;
 
@@ -51,9 +51,26 @@ export function buildRouter({ events, bookings, auth, guards }) {
     const user = await requireRole(ctx, 'attendee');
     return bookings.pay(user.id, ctx.params.reference, await ctx.readJson());
   });
+  router.get('/api/bookings/:reference/refund', async (ctx) => {
+    const user = await requireRole(ctx, 'attendee');
+    return bookings.refundPreview(user.id, ctx.params.reference);
+  });
   router.post('/api/bookings/:reference/cancel', async (ctx) => {
     const user = await requireRole(ctx, 'attendee');
     return bookings.cancel(user.id, ctx.params.reference);
+  });
+
+  router.get('/api/waitlist', async (ctx) => {
+    const user = await requireRole(ctx, 'attendee');
+    return { entries: await waitlist.listMine(user.id) };
+  });
+  router.post('/api/waitlist', async (ctx) => {
+    const user = await requireRole(ctx, 'attendee');
+    return { status: 201, body: await waitlist.join(user.id, await ctx.readJson()) };
+  });
+  router.post('/api/waitlist/:id/accept', async (ctx) => {
+    const user = await requireRole(ctx, 'attendee');
+    return { status: 201, body: await waitlist.accept(user.id, ctx.params.id) };
   });
 
   return router;

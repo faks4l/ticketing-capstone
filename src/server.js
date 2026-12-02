@@ -11,6 +11,8 @@ import { MockPaymentGateway } from './lib/mockPaymentGateway.js';
 import { createEventService } from './services/eventService.js';
 import { createBookingService } from './services/bookingService.js';
 import { createAuthService } from './services/authService.js';
+import { createWaitlistService } from './services/waitlistService.js';
+import { runMaintenance } from './jobs/maintenance.js';
 
 const { port } = loadConfig();
 const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
@@ -24,10 +26,15 @@ if (!secret) {
 const repo = new SqliteRepository(openDatabase());
 const auth = createAuthService(repo, { secret });
 const events = createEventService(repo);
-const bookings = createBookingService(repo, new MockPaymentGateway());
+const waitlist = createWaitlistService(repo);
+const bookings = createBookingService(repo, new MockPaymentGateway(), { onSeatsFreed: waitlist.offerNext });
 const guards = createGuards(auth);
 
-const server = createApp({ router: buildRouter({ events, bookings, auth, guards }), publicDir });
+const server = createApp({ router: buildRouter({ events, bookings, auth, guards, waitlist }), publicDir });
+setInterval(() => {
+  runMaintenance(repo, waitlist).catch((err) => console.error('maintenance failed', err));
+}, 30_000).unref();
+
 server.listen(port, () => {
   console.log(`Server running at http://localhost:${port}`);
 });

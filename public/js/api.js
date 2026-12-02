@@ -48,3 +48,8 @@ export const createBooking = (input) => request('POST', '/api/bookings', input);
 export const listMyBookings = () => request('GET', '/api/bookings');
 export const pay = (reference, input) => request('POST', `/api/bookings/${encodeURIComponent(reference)}/pay`, input);
 export const cancelBooking = (reference) => request('POST', `/api/bookings/${encodeURIComponent(reference)}/cancel`);
+
+export const refundPreview = (reference) => request('GET', `/api/bookings/${encodeURIComponent(reference)}/refund`);
+export const joinWaitlist = (input) => request('POST', '/api/waitlist', input);
+export const listMyWaitlist = () => request('GET', '/api/waitlist');
+export const acceptOffer = (id) => request('POST', `/api/waitlist/${encodeURIComponent(id)}/accept`);
