@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Organizer | Event Ticketing</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header class="site-header"></header>
+  <main>
+    <h2>Create an event</h2>
+    <p id="message" role="alert" class="error"></p>
+    <form id="event-form">
+      <div class="field"><label for="title">Title</label><input id="title" required></div>
+      <div class="field"><label for="city">City</label><input id="city" required></div>
+      <div class="field"><label for="venue">Venue</label><input id="venue"></div>
+      <div class="field"><label for="starts">Date and time</label><input id="starts" type="datetime-local" required></div>
+      <button type="submit">Create draft event</button>
+    </form>
+    <section id="manage" hidden>
+      <h2 id="manage-title"></h2>
+      <form id="tier-form">
+        <div class="field"><label for="tier-name">Tier name</label><input id="tier-name" required></div>
+        <div class="field"><label for="tier-price">Price (naira)</label><input id="tier-price" type="number" min="0" step="1" required></div>
+        <div class="field"><label for="tier-capacity">Capacity</label><input id="tier-capacity" type="number" min="1" step="1" required></div>
+        <button type="submit">Add tier</button>
+      </form>
+      <ul id="tiers"></ul>
+      <p><button type="button" id="publish">Publish event</button></p>
+      <p id="published" class="success"></p>
+    </section>
+  </main>
+  <script type="module" src="/js/pages/organizer.js"></script>
+</body>
+</html>

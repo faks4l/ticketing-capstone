@@ -18,3 +18,10 @@ button:disabled { background: #9aa3b8; cursor: not-allowed; }
 .success { color: var(--ok); font-weight: 600; }
 .tier { background: #fff; border: 1px solid #d5d9e6; border-radius: 6px; padding: 1rem; margin-bottom: 1rem; }
 .countdown { font-size: 1.3rem; color: var(--navy); font-weight: 700; }
+.site-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.nav { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.nav a { color: #fff; }
+.nav button { background: #fff; color: var(--navy); }
+form .field { margin-bottom: 1rem; max-width: 360px; }
+table { border-collapse: collapse; width: 100%; background: #fff; }
+th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #d5d9e6; }

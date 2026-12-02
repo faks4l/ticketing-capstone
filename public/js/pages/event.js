@@ -1,5 +1,8 @@
 import { getEvent, createBooking, pay } from '../api.js';
 import { el, formatPrice, formatDate, clear } from '../ui.js';
+import { getUser } from '../session.js';
+import { renderNav } from '../nav.js';
+renderNav();
 
 const eventBox = document.getElementById('event');
 const checkoutBox = document.getElementById('checkout');
@@ -7,9 +10,13 @@ const status = document.getElementById('status');
 const eventId = new URLSearchParams(location.search).get('id');
 
 let timer = null;
+let currentEvent = null;
+const HOLD_MS = 5 * 60 * 1000;
 
 function tierView(tier) {
   const soldOut = tier.seatsLeft <= 0;
+  const user = getUser();
+  const canBook = user && user.role === 'attendee';
   const max = Math.min(10, tier.seatsLeft);
   const qtyId = `qty-${tier.id}`;
   const msg = el('p', { class: 'error', role: 'alert' });
@@ -17,7 +24,7 @@ function tierView(tier) {
   const qty = el('input', { id: qtyId, type: 'number', min: 1, max, value: 1, disabled: soldOut });
   const button = el('button', {
     type: 'button',
-    disabled: soldOut,
+    disabled: soldOut || !canBook,
     text: soldOut ? 'Sold out' : 'Book tickets',
     onClick: async () => {
       msg.textContent = '';
@@ -27,7 +34,8 @@ function tierView(tier) {
         return;
       }
       try {
-        startCheckout(await createBooking({ tierId: tier.id, quantity }));
+        const booking = await createBooking({ tierId: tier.id, quantity });
+        startCheckout({ ...booking, tierName: tier.name, eventTitle: currentEvent.title, holdUntil: Date.now() + HOLD_MS });
       } catch (err) {
         msg.textContent = err.message;
       }
@@ -43,6 +51,8 @@ function tierView(tier) {
     qty,
     ' ',
     button,
+    !user ? el('p', {}, [el('a', { href: '/login.html', text: 'Log in as an attendee to book' })]) : '',
+    user && !canBook ? el('p', { text: 'Only attendee accounts can book.' }) : '',
     msg,
   ]);
 }
@@ -113,6 +123,7 @@ async function load() {
   status.textContent = 'Loading event...';
   try {
     const event = await getEvent(eventId);
+    currentEvent = event;
     status.textContent = '';
     clear(eventBox);
     eventBox.append(

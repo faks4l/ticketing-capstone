@@ -1,35 +1,60 @@
 import { Router } from './router.js';
 
-export function buildRouter({ events, bookings }) {
+export function buildRouter({ events, bookings, auth, guards }) {
   const router = new Router();
-  const who = (ctx) => ctx.headers['x-user-id'];
+  const { requireUser, requireRole } = guards;
 
   router.get('/health', () => ({ status: 'ok' }));
 
-  router.post('/api/events', async (ctx) => ({
-    status: 201,
-    body: await events.createEvent(who(ctx), await ctx.readJson()),
-  }));
+  router.post('/api/auth/signup', async (ctx) => ({ status: 201, body: await auth.signup(await ctx.readJson()) }));
+  router.post('/api/auth/login', async (ctx) => auth.login(await ctx.readJson()));
+  router.get('/api/auth/me', async (ctx) => ({ user: await requireUser(ctx) }));
 
-  router.post('/api/events/:id/tiers', async (ctx) => ({
-    status: 201,
-    body: await events.addTier(who(ctx), ctx.params.id, await ctx.readJson()),
-  }));
-
-  router.post('/api/events/:id/publish', (ctx) => events.publish(who(ctx), ctx.params.id));
-  router.post('/api/events/:id/unpublish', (ctx) => events.unpublish(who(ctx), ctx.params.id));
+  router.post('/api/events', async (ctx) => {
+    const user = await requireRole(ctx, 'organizer');
+    return { status: 201, body: await events.createEvent(user.id, await ctx.readJson()) };
+  });
+  router.post('/api/events/:id/tiers', async (ctx) => {
+    const user = await requireRole(ctx, 'organizer');
+    return { status: 201, body: await events.addTier(user.id, ctx.params.id, await ctx.readJson()) };
+  });
+  router.post('/api/events/:id/publish', async (ctx) => {
+    const user = await requireRole(ctx, 'organizer');
+    return events.publish(user.id, ctx.params.id);
+  });
+  router.post('/api/events/:id/unpublish', async (ctx) => {
+    const user = await requireRole(ctx, 'organizer');
+    return events.unpublish(user.id, ctx.params.id);
+  });
 
   router.get('/api/events', async (ctx) => ({ events: await events.search(ctx.query) }));
-  router.get('/api/events/:id', (ctx) => events.getEvent(ctx.params.id, who(ctx)));
+  router.get('/api/events/:id', async (ctx) => {
+    const header = ctx.headers['authorization'];
+    let userId;
+    if (header) userId = (await requireUser(ctx)).id;
+    return events.getEvent(ctx.params.id, userId);
+  });
 
-  router.post('/api/bookings', async (ctx) => ({
-    status: 201,
-    body: await bookings.book(who(ctx), await ctx.readJson()),
-  }));
-  router.get('/api/bookings/:reference', (ctx) => bookings.get(who(ctx), ctx.params.reference));
-  router.post('/api/bookings/:reference/pay', async (ctx) =>
-    bookings.pay(who(ctx), ctx.params.reference, await ctx.readJson()));
-  router.post('/api/bookings/:reference/cancel', (ctx) => bookings.cancel(who(ctx), ctx.params.reference));
+  router.get('/api/bookings', async (ctx) => {
+    const user = await requireRole(ctx, 'attendee');
+    return { bookings: await bookings.listMine(user.id) };
+  });
+  router.post('/api/bookings', async (ctx) => {
+    const user = await requireRole(ctx, 'attendee');
+    return { status: 201, body: await bookings.book(user.id, await ctx.readJson()) };
+  });
+  router.get('/api/bookings/:reference', async (ctx) => {
+    const user = await requireRole(ctx, 'attendee');
+    return bookings.get(user.id, ctx.params.reference);
+  });
+  router.post('/api/bookings/:reference/pay', async (ctx) => {
+    const user = await requireRole(ctx, 'attendee');
+    return bookings.pay(user.id, ctx.params.reference, await ctx.readJson());
+  });
+  router.post('/api/bookings/:reference/cancel', async (ctx) => {
+    const user = await requireRole(ctx, 'attendee');
+    return bookings.cancel(user.id, ctx.params.reference);
+  });
 
   return router;
 }

@@ -100,4 +100,21 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 
 ## Build 7
 
+### Prompt 1: Build 7 prompt (docs/build-7.md)
+- **What I asked:** Add password hashing with scrypt, signed HS256 tokens, signup, login and /me, guards for the bearer token and roles, ownership checks, and connect the website to the real API with login, my tickets and organizer pages. Built one piece at a time and checked each.
+- **What came back:** `src/lib/password.js`, `src/lib/token.js`, `src/services/authService.js`, `src/http/guards.js`, new routes, user methods in both repositories, `public/js/session.js`, `nav.js`, a fetch based `api.js`, and login, tickets and organizer pages, plus `test/auth.test.js`.
+- **What was wrong (or "nothing"):**
+  - Switching from the x-user-id header to tokens broke 24 existing tests. I fixed them by changing one test helper that signs users up, not every test.
+  - A long inline check command got mixed up when pasted ("bad substitution"), so the check was moved into a small file.
+  - The instructor's Build 7 prompt says another person's booking gives NOT_FOUND, but story S13 says FORBIDDEN. I used FORBIDDEN.
+  - Anyone can sign up as organizer or staff from the login page, because the prompt allows any role at signup. A real system would not allow that.
+  - If TOKEN_SECRET is not set the server makes a random one, so everyone is logged out on restart.
+  - The token is kept in sessionStorage, readable by any script on the page. The My tickets page pays with a fixed test token.
+  - I deleted data/ticketing.db because the users table changed, so seeded events were lost until I re-seed.
+  - After login the organizer was sent to /organizer.html before it existed, which showed NOT_FOUND.
+- **Rules I was unsure about:** whether staff can sign up freely (kept it), and token lifetime (1 hour).
+- **My own review:** (add what you notice when you read the code)
+
+## Build 8
+
 (not started)

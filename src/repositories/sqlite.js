@@ -34,6 +34,16 @@ function toBooking(row) {
   };
 }
 
+function toUser(row) {
+  return row && {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    passwordHash: row.password_hash,
+    role: row.role,
+  };
+}
+
 export class SqliteRepository {
   #db;
 
@@ -43,6 +53,23 @@ export class SqliteRepository {
 
   #ensureUser(id) {
     this.#db.prepare('INSERT OR IGNORE INTO users (id) VALUES (?)').run(id);
+  }
+
+  async createUser(user) {
+    this.#db.prepare(
+      `INSERT INTO users (id, name, email, password_hash, role) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET name = excluded.name, email = excluded.email,
+         password_hash = excluded.password_hash, role = excluded.role`,
+    ).run(user.id, user.name, user.email, user.passwordHash, user.role);
+    return this.getUserById(user.id);
+  }
+
+  async getUserByEmail(email) {
+    return toUser(this.#db.prepare("SELECT * FROM users WHERE email = ? AND email <> ''").get(email)) ?? null;
+  }
+
+  async getUserById(id) {
+    return toUser(this.#db.prepare('SELECT * FROM users WHERE id = ?').get(id)) ?? null;
   }
 
   async saveEvent(event) {
@@ -107,6 +134,13 @@ export class SqliteRepository {
 
   async getBookingByReference(reference) {
     return toBooking(this.#db.prepare('SELECT * FROM bookings WHERE reference = ?').get(reference)) ?? null;
+  }
+
+  async listBookingsForUser(userId) {
+    return this.#db
+      .prepare('SELECT * FROM bookings WHERE user_id = ? ORDER BY created_at DESC')
+      .all(userId)
+      .map(toBooking);
   }
 
   async updateBookingStatus(reference, from, to) {

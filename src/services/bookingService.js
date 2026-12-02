@@ -57,6 +57,17 @@ export function createBookingService(repo, gateway) {
       }
     },
 
+    async listMine(userId) {
+      requireUser(userId);
+      const result = [];
+      for (const booking of await repo.listBookingsForUser(userId)) {
+        const tier = await repo.getTier(booking.tierId);
+        const event = tier ? await repo.getEvent(tier.eventId) : null;
+        result.push({ ...booking, tierName: tier?.name, eventTitle: event?.title, startsAt: event?.startsAt });
+      }
+      return result;
+    },
+
     async get(userId, reference) {
       return ownBooking(userId, reference);
     },
