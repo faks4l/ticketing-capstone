@@ -8,18 +8,24 @@ import { MemoryRepository } from '../src/repositories/memory.js';
 import { MockPaymentGateway } from '../src/lib/mockPaymentGateway.js';
 import { createEventService } from '../src/services/eventService.js';
 import { createBookingService } from '../src/services/bookingService.js';
+import { createAuthService } from '../src/services/authService.js';
+import { createGuards } from '../src/http/guards.js';
 
 const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 let server;
 let base;
 let gateway;
+let auth;
+const tokens = new Map();
 
 before(async () => {
   const repo = new MemoryRepository();
   gateway = new MockPaymentGateway();
   const events = createEventService(repo);
   const bookings = createBookingService(repo, gateway);
-  server = createApp({ router: buildRouter({ events, bookings }), publicDir });
+  auth = createAuthService(repo, { secret: 'test-secret' });
+  const guards = createGuards(auth);
+  server = createApp({ router: buildRouter({ events, bookings, auth, guards }), publicDir });
   await new Promise((resolve) => server.listen(0, resolve));
   base = `http://localhost:${server.address().port}`;
 });
@@ -31,7 +37,14 @@ after(() => {
 
 async function call(method, url, user, body) {
   const headers = {};
-  if (user) headers['x-user-id'] = user;
+  if (user) {
+    if (!tokens.has(user)) {
+      const role = user.startsWith('org') ? 'organizer' : 'attendee';
+      const s = await auth.signup({ email: `${user}@test.com`, password: 'password123', role });
+      tokens.set(user, s.token);
+    }
+    headers.authorization = `Bearer ${tokens.get(user)}`;
+  }
   if (body !== undefined) headers['content-type'] = 'application/json';
   const res = await fetch(base + url, {
     method,

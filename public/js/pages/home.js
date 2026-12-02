@@ -1,5 +1,7 @@
 import { listEvents } from '../api.js';
 import { el, formatPrice, formatDate, clear } from '../ui.js';
+import { renderNav } from '../nav.js';
+renderNav();
 
 const list = document.getElementById('events');
 const status = document.getElementById('status');

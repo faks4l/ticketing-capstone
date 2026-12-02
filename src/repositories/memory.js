@@ -3,6 +3,7 @@ export class MemoryRepository {
   #tiers = new Map();
   #bookings = new Map();
   #byReference = new Map();
+  #users = new Map();
 
   async saveEvent(event) {
     this.#events.set(event.id, { ...event });
@@ -66,5 +67,24 @@ export class MemoryRepository {
     if (!booking || booking.status !== from) return false;
     booking.status = to;
     return true;
+  }
+
+  async createUser(user) {
+    this.#users.set(user.id, { ...user });
+    return { ...user };
+  }
+
+  async getUserByEmail(email) {
+    for (const u of this.#users.values()) if (u.email === email) return { ...u };
+    return null;
+  }
+
+  async getUserById(id) {
+    const u = this.#users.get(id);
+    return u ? { ...u } : null;
+  }
+
+  async listBookingsForUser(userId) {
+    return [...this.#bookings.values()].filter((b) => b.userId === userId).map((b) => ({ ...b }));
   }
 }

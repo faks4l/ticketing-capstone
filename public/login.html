@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in | Event Ticketing</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header class="site-header"></header>
+  <main>
+    <h2>Log in or sign up</h2>
+    <form id="auth-form">
+      <div class="field"><label for="email">Email</label><input id="email" type="email" required autocomplete="username"></div>
+      <div class="field"><label for="password">Password (8 or more characters)</label><input id="password" type="password" required minlength="8" autocomplete="current-password"></div>
+      <div class="field"><label for="role">Account type (sign up only)</label>
+        <select id="role">
+          <option value="attendee">Attendee</option>
+          <option value="organizer">Organizer</option>
+          <option value="staff">Staff</option>
+        </select>
+      </div>
+      <p>
+        <button type="submit" id="login">Log in</button>
+        <button type="button" id="signup">Sign up</button>
+      </p>
+    </form>
+    <p id="message" role="alert" class="error"></p>
+  </main>
+  <script type="module" src="/js/pages/login.js"></script>
+</body>
+</html>
