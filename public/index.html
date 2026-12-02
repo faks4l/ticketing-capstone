@@ -4,9 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Event Ticketing</title>
+  <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
-  <h1>Event Ticketing</h1>
-  <p>The server is running.</p>
+  <header class="site-header"><h1>Event Ticketing</h1></header>
+  <main>
+    <section class="filters" aria-label="Search and filters">
+      <div class="field"><label for="q">Search</label><input id="q" type="search" placeholder="Title or venue"></div>
+      <div class="field"><label for="city">City</label><input id="city" type="text" placeholder="e.g. Lagos"></div>
+      <div class="field"><label for="max">Max price (naira)</label><input id="max" type="number" min="0" step="1"></div>
+      <div class="field"><label for="sort">Sort by</label>
+        <select id="sort">
+          <option value="date">Date</option>
+          <option value="price">Price</option>
+          <option value="availability">Availability</option>
+        </select>
+      </div>
+    </section>
+    <p id="status" role="status"></p>
+    <section id="events" aria-label="Events"></section>
+  </main>
+  <script type="module" src="/js/pages/home.js"></script>
 </body>
 </html>

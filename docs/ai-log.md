@@ -85,4 +85,19 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 
 ## Build 6
 
+### Prompt 1: Build 6 prompt (docs/build-6.md)
+- **What I asked:** Build the website in plain HTML, CSS and JavaScript on mock data: browse with search, city, max price and sort, an event page with tiers and a quantity picker, a checkout with a countdown, and a mock card payment. All data access in one file. Built one file at a time and checked each in the browser.
+- **What came back:** `public/js/ui.js`, `mockData.js`, `api.js`, `public/index.html`, `public/event.html`, `public/js/pages/home.js` and `event.js`, and `public/css/styles.css` in navy blue.
+- **What was wrong (or "nothing"):**
+  - The AI told me to start the server and open ui.js, but I was still on `main`: the `git checkout -b build-6` and `mkdir` had not run, so I got NOT_FOUND. I created the branch and files again.
+  - The city filter matches the full city name only, as the Build 2 spec says. Typing "la" shows nothing, which I first thought was a bug. A dropdown of cities would be friendlier.
+  - The AI's first test instructions were unclear: filters combine, so a leftover value in Max price made Lagos disappear.
+  - `api.js` uses `Math.random` for booking references. That is fine for fake data, but the real API must keep using node:crypto.
+  - The countdown is only a display on the page. Nothing in the mock releases the seats when it reaches zero. Real expiry arrives in Build 8.
+  - There is no favicon, so the browser logs a harmless 404.
+- **Rules I was unsure about:** whether a free tier (price 0) should show as "Free" (it does), and how long the seat hold should be (I used 5 minutes).
+- **My own review:** (add what you notice when you read the code)
+
+## Build 7
+
 (not started)
