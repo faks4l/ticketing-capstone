@@ -2,6 +2,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { DomainError } from '../domain/errors.js';
+import { securityHeaders } from './securityHeaders.js';
 
 const STATUS_BY_CODE = {
   VALIDATION: 400,
@@ -17,6 +18,11 @@ const STATUS_BY_CODE = {
   INVALID_TRANSITION: 409,
   NOT_SOLD_OUT: 409,
   EVENT_STARTED: 409,
+  RATE_LIMITED: 429,
+  INVALID_TICKET: 400,
+  WRONG_EVENT: 409,
+  ALREADY_CHECKED_IN: 409,
+  TICKET_NOT_VALID: 409,
   OFFER_EXPIRED: 409,
   ALREADY_ON_WAITLIST: 409,
   BOOKING_EXPIRED: 409,
@@ -85,6 +91,7 @@ export function createApp({ router, publicDir }) {
   const root = path.resolve(publicDir);
 
   return http.createServer(async (req, res) => {
+    for (const [name, value] of Object.entries(securityHeaders())) res.setHeader(name, value);
     try {
       const url = new URL(req.url, 'http://localhost');
       const { pathname } = url;
@@ -95,6 +102,7 @@ export function createApp({ router, publicDir }) {
         const result = await match.handler({
           params: match.params,
           headers: req.headers,
+          ip: req.socket.remoteAddress,
           query: Object.fromEntries(url.searchParams),
           readJson: () => readJson(req),
         });

@@ -10,5 +10,9 @@ export function openDatabase(file = 'data/ticketing.db') {
   const db = new DatabaseSync(file);
   db.exec('PRAGMA foreign_keys = ON');
   db.exec(readFileSync(schemaPath, 'utf8'));
+  const columns = db.prepare('PRAGMA table_info(bookings)').all();
+  if (!columns.some((c) => c.name === 'checked_in_at')) {
+    db.exec('ALTER TABLE bookings ADD COLUMN checked_in_at TEXT');
+  }
   return db;
 }

@@ -1,4 +1,5 @@
-import { listMyBookings, pay, cancelBooking, refundPreview, listMyWaitlist, acceptOffer } from '../api.js';
+import { listMyBookings, pay, cancelBooking, refundPreview, listMyWaitlist, acceptOffer, getTicket } from '../api.js';
+import qrcode from '../qr.js';
 import { getUser } from '../session.js';
 import { renderNav } from '../nav.js';
 import { el, formatPrice, formatDate, clear } from '../ui.js';
@@ -44,8 +45,18 @@ function bookingView(b) {
   if (b.status === 'pending' || b.status === 'paid') {
     actions.push(el('button', { type: 'button', text: 'Cancel', onClick: () => confirmCancel(b) }));
   }
+  const qrBox = el('div', {});
+  if (b.status === 'paid') {
+    getTicket(b.reference).then(({ code }) => {
+      const qr = qrcode(0, 'M');
+      qr.addData(code);
+      qr.make();
+      qrBox.append(el('img', { src: qr.createDataURL(4, 4), alt: `QR code for booking ${b.reference}`, width: 200 }));
+    }).catch((err) => qrBox.append(el('p', { class: 'error', text: err.message })));
+  }
   return el('article', { class: 'card' }, [
     el('h3', { text: `${b.eventTitle ?? 'Event'} · ${b.tierName ?? ''}` }),
+    qrBox,
     b.startsAt ? el('p', { text: formatDate(b.startsAt) }) : '',
     el('p', { text: `${b.quantity} ticket(s) · ${formatPrice(b.amountCents)}` }),
     el('p', { text: `Reference: ${b.reference}` }),

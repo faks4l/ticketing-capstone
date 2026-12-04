@@ -133,4 +133,17 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 
 ## Build 9
 
-(not started)
+### Prompt 1: Build 9 prompt (docs/build-9.md)
+- **What I asked:** Add signed QR tickets, staff check-in that rejects forged, repeated, cancelled and simultaneous scans, security headers, rate limiting, a CI workflow, a security checklist and .env.example. Built in small steps with a check after each.
+- **What came back:** `src/lib/ticketToken.js`, `src/services/checkinService.js`, a `checkInBooking` method in both repositories, `src/http/securityHeaders.js`, `src/lib/rateLimit.js`, `public/checkin.html`, QR codes on My tickets, `.github/workflows/ci.yml`, `docs/security-checklist.md`, `.env.example`, and tests for check-in and security.
+- **What was wrong (or "nothing"):**
+  - The "AI got this wrong" story for the demo: the AI appended `getTicket` and `checkIn` to `public/js/api.js` without checking that the names already existed. The file ended up with duplicate exports, which is a syntax error. Every page imports api.js, so the login page's script failed to load and the form just reloaded with no message. I found it by running `node --check` on every script, and fixed it by removing the duplicates.
+  - The prompt says the QR encoder is a vendored file `public/js/qr.js`, but I was never given it. The AI first guessed the wrong file name for the `qrcode-generator` package (it is `dist/qrcode.mjs` in version 2.0.4, with no LICENSE file), so I checked the package before copying it and wrote the licence note from the file's own header.
+  - The AI's first licence note said the wrong copyright year. The file header says 2009.
+  - Rate limiting and the payment-in-progress set live in memory, so they only cover one server process.
+  - Anyone can sign up as staff, and staff accounts are not tied to one event.
+  - Without TOKEN_SECRET and TICKET_SECRET set, the server makes random ones, so logins and old QR codes stop working after a restart.
+  - Several of the AI's command blocks were pasted partly or not at all (the CI file, .env.example and the checklist were missed the first time), so I checked with ls before committing.
+  - I have not yet seen the CI workflow run on GitHub. It needs to be checked after the push.
+- **Rules I was unsure about:** how many login attempts to allow (20 per minute per IP), and whether the check-in page should require an event id (optional).
+- **My own review:** (add what you notice when you read the code)

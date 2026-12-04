@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS bookings (
   amount_cents INTEGER NOT NULL CHECK (amount_cents >= 0),
   status TEXT NOT NULL CHECK (status IN ('pending', 'paid', 'cancelled', 'refunded', 'checked_in')),
   created_at TEXT NOT NULL,
+  checked_in_at TEXT,
   FOREIGN KEY (user_id) REFERENCES users (id),
   FOREIGN KEY (tier_id) REFERENCES ticket_tiers (id)
 );
