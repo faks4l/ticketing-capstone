@@ -15,7 +15,7 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
   - The benchmark only tests the worst case, the last booking in the array, so it shows the biggest possible gap.
   - The AI first assumed the instructor's repo was my own work and told me to fork it. I corrected that: it is only a guide, and the project is built from scratch.
 - **Rules I was unsure about:** whether free tiers (price 0) are allowed (I kept them allowed), and whether `venue` is required (I kept it optional).
-- **My own review:** (add what you notice when you read the code)
+- **My own review:** I first said Map.get was faster because Big O was used. That was wrong. It jumps straight to the booking, while Array.find checks them one by one.
 
 ## Build 2
 
@@ -29,7 +29,7 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
   - A date-only `to` is stretched to the end of the day in UTC, so an event near midnight in Lagos time could land on the wrong side. Dates are not timezone aware yet.
   - The inventory tests only cover the rules, not the HTTP side. That comes in Build 4.
 - **Rules I was unsure about:** whether a free event (no price) should pass a max price filter (the AI left it out, as the prompt says), and whether an unpublished event with bookings should still be bookable.
-- **My own review:** (add what you notice when you read the code)
+- **My own review:** I typed "la" in the city filter and thought it was broken. It only matches the full city name, as the spec says, so a dropdown of cities would be friendlier.
 
 ## Build 3
 
@@ -42,7 +42,7 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
   - Unknown error codes such as `FORBIDDEN` and `UNAUTHENTICATED` are not in the status map yet, so they would come back as 400 until later builds add them.
   - The static file server reads each file fully into memory, which is fine for a small site but not for large files.
 - **Rules I was unsure about:** whether unknown states should throw INVALID_STATE or INVALID_TRANSITION (I chose INVALID_STATE), and whether HEAD requests should be served (they are not).
-- **My own review:** (add what you notice when you read the code)
+- **My own review:** /health showed an error in the browser at first, because the server treated the word status in the result as an HTTP status code. The AI's own check had missed it.
 
 ## Build 4
 
@@ -57,7 +57,7 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
   - Two bookings at the same moment can still take the last seat in some cases. That is the overselling problem for Build 5.
   - `reserveSeats` in the memory repository is fine in one process, but it is not a database-level guarantee.
 - **Rules I was unsure about:** whether a stranger viewing someone else's booking gets 403 or 404 (I chose 403 FORBIDDEN), and whether unpublishing should be blocked when there are bookings (it is not).
-- **My own review:** (add what you notice when you read the code)
+- **My own review:** A curl command with a placeholder id gave NOT_FOUND. The server was right, the instruction was careless. I also learned npm start keeps a terminal busy, so I need a second one.
 
 ## Build 5
 
@@ -81,7 +81,7 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
   - The AI's command to check the restore filtered for the wrong output format and printed nothing, so I had to check again with a different command.
   - The bookingService still reads the tier, then reserves seats. The reserve itself is atomic now, but the SOLD_OUT message can show a slightly stale seat count.
   - Known gap for Build 8: two cancel requests at the same moment could both pass the status check, so refunds must release seats exactly once.
-- **My own review:** (add what you notice when you read the code)
+- **My own review:** The sold column said 10 of 10 while the table held 59 seats for 10. A check on one column can hide a bug, so the demo has to count the rows.
 
 ## Build 6
 
@@ -96,7 +96,7 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
   - The countdown is only a display on the page. Nothing in the mock releases the seats when it reaches zero. Real expiry arrives in Build 8.
   - There is no favicon, so the browser logs a harmless 404.
 - **Rules I was unsure about:** whether a free tier (price 0) should show as "Free" (it does), and how long the seat hold should be (I used 5 minutes).
-- **My own review:** (add what you notice when you read the code)
+- **My own review:** Several filter boxes combine, so a leftover value in Max price made Lagos disappear when I only meant to test City.
 
 ## Build 7
 
@@ -113,7 +113,7 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
   - I deleted data/ticketing.db because the users table changed, so seeded events were lost until I re-seed.
   - After login the organizer was sent to /organizer.html before it existed, which showed NOT_FOUND.
 - **Rules I was unsure about:** whether staff can sign up freely (kept it), and token lifetime (1 hour).
-- **My own review:** (add what you notice when you read the code)
+- **My own review:** Restarting the server makes new random secrets, so old logins stop working. Setting TOKEN_SECRET and TICKET_SECRET fixes that.
 
 ## Build 8
 
@@ -129,7 +129,7 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
   - The maintenance job runs every 30 seconds with setInterval inside the server process only.
   - I have not done the debugging exercise write-up, because docs/debugging-exercise.md was not provided.
 - **Rules I was unsure about:** the offer time (10 minutes), the hold time (5 minutes), and that a waitlist entry always asks for 1 seat from the screen.
-- **My own review:** (add what you notice when you read the code)
+- **My own review:** I loosened one old test to make it pass. That was a shortcut. The real proof of the refund rules is the fake clock tests.
 
 ## Build 9
 
@@ -144,6 +144,6 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
   - Anyone can sign up as staff, and staff accounts are not tied to one event.
   - Without TOKEN_SECRET and TICKET_SECRET set, the server makes random ones, so logins and old QR codes stop working after a restart.
   - Several of the AI's command blocks were pasted partly or not at all (the CI file, .env.example and the checklist were missed the first time), so I checked with ls before committing.
-  - I have not yet seen the CI workflow run on GitHub. It needs to be checked after the push.
+  - The CI workflow ran on GitHub after the push and the check went green.
 - **Rules I was unsure about:** how many login attempts to allow (20 per minute per IP), and whether the check-in page should require an event id (optional).
-- **My own review:** (add what you notice when you read the code)
+- **My own review:** A duplicate getTicket in api.js broke every page silently, and the login form just reloaded. node --check found it.
