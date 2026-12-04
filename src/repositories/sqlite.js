@@ -31,6 +31,7 @@ function toBooking(row) {
     amountCents: row.amount_cents,
     status: row.status,
     createdAt: row.created_at,
+    ...(row.checked_in_at ? { checkedInAt: row.checked_in_at } : {}),
   };
 }
 
@@ -200,6 +201,14 @@ export class SqliteRepository {
     const result = this.#db
       .prepare('UPDATE waitlist_entries SET status = ?, offer_expires_at = COALESCE(?, offer_expires_at) WHERE id = ? AND status = ?')
       .run(to, offerExpiresAt, id, from);
+    return result.changes === 1;
+  }
+
+  // One atomic statement: only a paid booking can be checked in, and only once.
+  async checkInBooking(reference, iso) {
+    const result = this.#db
+      .prepare("UPDATE bookings SET status = 'checked_in', checked_in_at = ? WHERE reference = ? AND status = 'paid'")
+      .run(iso, reference);
     return result.changes === 1;
   }
 

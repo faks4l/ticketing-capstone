@@ -53,3 +53,7 @@ export const refundPreview = (reference) => request('GET', `/api/bookings/${enco
 export const joinWaitlist = (input) => request('POST', '/api/waitlist', input);
 export const listMyWaitlist = () => request('GET', '/api/waitlist');
 export const acceptOffer = (id) => request('POST', `/api/waitlist/${encodeURIComponent(id)}/accept`);
+
+export const getTicket = (reference) => request('GET', `/api/bookings/${encodeURIComponent(reference)}/ticket`);
+export const checkIn = (input) => request('POST', '/api/checkin', input);
+

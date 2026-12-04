@@ -131,4 +131,13 @@ export class MemoryRepository {
       .filter((e) => e.userId === userId && (e.status === 'waiting' || e.status === 'offered'))
       .map((e) => ({ ...e }));
   }
+
+  async checkInBooking(reference, iso) {
+    const id = this.#byReference.get(reference);
+    const booking = id ? this.#bookings.get(id) : null;
+    if (!booking || booking.status !== 'paid') return false;
+    booking.status = 'checked_in';
+    booking.checkedInAt = iso;
+    return true;
+  }
 }

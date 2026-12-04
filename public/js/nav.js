@@ -9,6 +9,7 @@ export function renderNav() {
   const links = [el('a', { href: '/', text: 'Events' })];
   if (user?.role === 'attendee') links.push(el('a', { href: '/tickets.html', text: 'My tickets' }));
   if (user?.role === 'organizer') links.push(el('a', { href: '/organizer.html', text: 'Organizer' }));
+  if (user?.role === 'staff') links.push(el('a', { href: '/checkin.html', text: 'Check-in' }));
   if (user) {
     links.push(el('span', { text: `${user.email} (${user.role})` }));
     links.push(el('button', {
