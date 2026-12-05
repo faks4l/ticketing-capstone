@@ -20,5 +20,5 @@ export function renderNav() {
   } else {
     links.push(el('a', { href: '/login.html', text: 'Log in' }));
   }
-  header.append(el('h1', { text: 'Event Ticketing' }), el('nav', { class: 'nav' }, links));
+  header.append(el('h1', {}, [el('a', { href: '/', text: 'Event Ticketing' })]), el('nav', { class: 'nav' }, links));
 }
