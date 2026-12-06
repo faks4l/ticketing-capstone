@@ -8,24 +8,47 @@
 </head>
 <body>
   <header class="site-header"></header>
-  <main>
-    <h2>Log in or sign up</h2>
-    <form id="auth-form">
-      <div class="field"><label for="email">Email</label><input id="email" type="email" required autocomplete="username"></div>
-      <div class="field"><label for="password">Password (8 or more characters)</label><input id="password" type="password" required minlength="8" autocomplete="current-password"></div>
-      <div class="field"><label for="role">Account type (sign up only)</label>
-        <select id="role">
-          <option value="attendee">Attendee</option>
-          <option value="organizer">Organizer</option>
-          <option value="staff">Staff</option>
-        </select>
+  <main class="auth-main">
+    <section class="auth-card" aria-labelledby="auth-title">
+      <div class="auth-side">
+        <h2>Your next event starts here</h2>
+        <ul>
+          <li>Book tickets in seconds</li>
+          <li>Get a QR code for the door</li>
+          <li>Join the waitlist for sold-out shows</li>
+          <li>Get a refund when plans change</li>
+        </ul>
       </div>
-      <p>
-        <button type="submit" id="login">Log in</button>
-        <button type="button" id="signup">Sign up</button>
-      </p>
-    </form>
-    <p id="message" role="alert" class="error"></p>
+      <div class="auth-panel">
+        <div class="tabs" role="tablist" aria-label="Account">
+          <button type="button" role="tab" id="tab-login" aria-selected="true">Log in</button>
+          <button type="button" role="tab" id="tab-signup" aria-selected="false">Sign up</button>
+        </div>
+        <h2 id="auth-title">Welcome back</h2>
+        <p id="auth-sub" class="muted">Log in to see your tickets.</p>
+        <form id="auth-form">
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" type="email" required autocomplete="username" placeholder="you@example.com">
+          </div>
+          <div class="field">
+            <label for="password">Password (8 or more characters)</label>
+            <input id="password" type="password" required minlength="8" autocomplete="current-password">
+            <label class="check" for="show-password"><input id="show-password" type="checkbox"> Show password</label>
+          </div>
+          <div class="field" id="role-field" hidden>
+            <label for="role">I want to</label>
+            <select id="role">
+              <option value="attendee">Buy tickets (attendee)</option>
+              <option value="organizer">Host events (organizer)</option>
+              <option value="staff">Scan tickets at the door (staff)</option>
+            </select>
+          </div>
+          <button type="submit" id="submit" class="wide">Log in</button>
+        </form>
+        <p id="message" role="alert" class="error"></p>
+      </div>
+    </section>
   </main>
   <script type="module" src="/js/pages/login.js"></script>
 </body>
